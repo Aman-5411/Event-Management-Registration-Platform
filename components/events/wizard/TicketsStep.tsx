@@ -55,16 +55,16 @@ export default function TicketsStep({ formData, updateFormData }: TicketsStepPro
       </div>
       
       {/* Capacity Summary */}
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+      <div className="bg-alabaster border border-gray-300 rounded-lg p-4">
         <div className="flex items-center gap-3">
-          <Ticket className="h-5 w-5 text-blue-600" />
+          <Ticket className="h-5 w-5 text-forest-emerald" />
           <div>
-            <p className="text-sm font-medium text-blue-900">
+            <p className="text-sm font-medium text-gray-900">
               Total Ticket Capacity: {totalCapacity} / {formData.maxCapacity}
             </p>
-            <p className="text-xs text-blue-700 mt-1">
+            <p className="text-xs text-gray-700 mt-1">
               {totalCapacity > formData.maxCapacity && (
-                <span className="text-red-600 font-medium">
+                <span className="text-terracotta font-medium">
                   Warning: Total ticket capacity exceeds max event capacity!
                 </span>
               )}
@@ -74,7 +74,7 @@ export default function TicketsStep({ formData, updateFormData }: TicketsStepPro
                 </span>
               )}
               {totalCapacity === formData.maxCapacity && (
-                <span className="text-green-600 font-medium">
+                <span className="text-forest-emerald font-medium">
                   Perfect! All seats allocated.
                 </span>
               )}

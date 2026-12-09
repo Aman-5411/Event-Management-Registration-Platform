@@ -166,9 +166,9 @@ export default function LoginPage() {
         </div>
         
         {/* Demo Credentials */}
-        <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-          <p className="text-sm font-medium text-blue-900 mb-2">Demo Credentials:</p>
-          <div className="text-xs text-blue-700 space-y-1 font-mono">
+        <div className="mt-6 p-4 bg-alabaster border border-gray-300 rounded-lg">
+          <p className="text-sm font-medium text-gray-900 mb-2">Demo Credentials:</p>
+          <div className="text-xs text-gray-700 space-y-1 font-mono">
             <p>Email: demo@novatech.org</p>
             <p>Password: Demo@1234</p>
           </div>

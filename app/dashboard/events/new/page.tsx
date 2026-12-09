@@ -117,13 +117,23 @@ export default function NewEventPage() {
       
       const data = await response.json();
       
-      if (response.ok) {
-        router.push(`/dashboard/events/${data.data.id}`);
-      } else {
+      if (!response.ok) {
+        // Display server error message
         alert(data.error || 'Failed to save draft');
+        return;
       }
+      
+      // Extract event ID from correct JSON path: { success: true, data: { event: { id } } }
+      const eventId = data?.data?.event?.id;
+      if (!eventId) {
+        alert('Event created but ID is missing. Please refresh the dashboard.');
+        router.push('/dashboard');
+        return;
+      }
+      
+      router.push(`/dashboard/events/${eventId}`);
     } catch (error) {
-      alert('Something went wrong');
+      alert('Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -140,13 +150,23 @@ export default function NewEventPage() {
       
       const data = await response.json();
       
-      if (response.ok) {
-        router.push(`/dashboard/events/${data.data.id}`);
-      } else {
+      if (!response.ok) {
+        // Display server error message
         alert(data.error || 'Failed to publish event');
+        return;
       }
+      
+      // Extract event ID from correct JSON path: { success: true, data: { event: { id } } }
+      const eventId = data?.data?.event?.id;
+      if (!eventId) {
+        alert('Event published but ID is missing. Please refresh the dashboard.');
+        router.push('/dashboard');
+        return;
+      }
+      
+      router.push(`/dashboard/events/${eventId}`);
     } catch (error) {
-      alert('Something went wrong');
+      alert('Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -176,7 +196,7 @@ export default function NewEventPage() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Step Indicator */}
         <div className="mb-8">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             {STEPS.map((step, index) => {
               const isActive = step.id === currentStep;
               const isCompleted = index < currentStepIndex;
@@ -184,11 +204,11 @@ export default function NewEventPage() {
               return (
                 <div
                   key={step.id}
-                  className={`flex-1 ${index !== STEPS.length - 1 ? 'pr-4' : ''}`}
+                  className="flex-1 flex items-center min-w-0"
                 >
-                  <div className="flex items-center">
+                  <div className="flex items-center flex-1 min-w-0">
                     <div
-                      className={`h-10 w-10 rounded-full flex items-center justify-center font-semibold ${
+                      className={`h-10 w-10 flex-shrink-0 rounded-full flex items-center justify-center font-semibold ${
                         isActive
                           ? 'bg-forest-emerald text-white'
                           : isCompleted
@@ -198,24 +218,24 @@ export default function NewEventPage() {
                     >
                       {index + 1}
                     </div>
-                    <div className="ml-3 flex-1">
+                    <div className="ml-3 flex-1 min-w-0">
                       <p
-                        className={`text-sm font-medium ${
+                        className={`text-sm font-medium truncate ${
                           isActive ? 'text-forest-emerald' : 'text-gray-900'
                         }`}
                       >
                         {step.title}
                       </p>
-                      <p className="text-xs text-gray-500">{step.description}</p>
+                      <p className="text-xs text-gray-500 truncate">{step.description}</p>
                     </div>
-                    {index !== STEPS.length - 1 && (
-                      <div
-                        className={`h-0.5 w-full ml-4 ${
-                          isCompleted ? 'bg-forest-emerald' : 'bg-gray-200'
-                        }`}
-                      />
-                    )}
                   </div>
+                  {index !== STEPS.length - 1 && (
+                    <div
+                      className={`h-0.5 w-12 flex-shrink-0 ml-4 ${
+                        isCompleted ? 'bg-forest-emerald' : 'bg-gray-200'
+                      }`}
+                    />
+                  )}
                 </div>
               );
             })}

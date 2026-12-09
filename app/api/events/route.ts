@@ -30,7 +30,10 @@ const eventSchema = z.object({
   regEndDate: z.string().min(1, 'Registration end date is required'),
   bannerUrl: z.string().optional(),
   logoUrl: z.string().optional(),
-  promoVideoUrl: z.string().optional(),
+  promoVideoUrl: z.string().optional().refine(
+    (val) => !val || val === '' || val.startsWith('http://') || val.startsWith('https://'),
+    { message: 'Promo video URL must be empty or a valid http/https URL' }
+  ),
   galleryUrls: z.array(z.string()).optional(),
   ticketCategories: z.array(ticketCategorySchema).min(1, 'At least one ticket category is required'),
   status: z.enum(['DRAFT', 'PUBLISHED']).optional(),
