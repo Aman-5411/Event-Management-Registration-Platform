@@ -36,9 +36,10 @@ export default async function DashboardPage() {
   // Fetch KPI data
   const [
     totalEvents,
-    publishedEvents,
+    activeEvents,
     totalRegistrations,
-    recentEvents,
+    upcomingEvents,
+    pastEvents,
     recentRegistrations,
   ] = await Promise.all([
     // Total events
@@ -46,7 +47,7 @@ export default async function DashboardPage() {
       where: { organizationId: organization.id },
     }),
     
-    // Published events
+    // Active (published) events
     prisma.event.count({
       where: {
         organizationId: organization.id,
@@ -63,10 +64,41 @@ export default async function DashboardPage() {
       },
     }),
     
-    // Recent events
+    // Upcoming events (published, event date in future)
     prisma.event.findMany({
-      where: { organizationId: organization.id },
-      orderBy: { createdAt: 'desc' },
+      where: {
+        organizationId: organization.id,
+        eventDate: {
+          gte: new Date(),
+        },
+      },
+      orderBy: { eventDate: 'asc' },
+      take: 10,
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        status: true,
+        eventDate: true,
+        maxCapacity: true,
+        createdAt: true,
+        _count: {
+          select: {
+            registrations: true,
+          },
+        },
+      },
+    }),
+    
+    // Past events (event date in past)
+    prisma.event.findMany({
+      where: {
+        organizationId: organization.id,
+        eventDate: {
+          lt: new Date(),
+        },
+      },
+      orderBy: { eventDate: 'desc' },
       take: 10,
       select: {
         id: true,
@@ -122,14 +154,17 @@ export default async function DashboardPage() {
         {/* KPI Cards */}
         <KPICards
           totalEvents={totalEvents}
-          publishedEvents={publishedEvents}
+          activeEvents={activeEvents}
           totalRegistrations={totalRegistrations}
           avgRegistrations={avgRegistrationsPerEvent}
         />
         
-        {/* Events Table */}
+        {/* Events Table with Tabs */}
         <div className="mt-8">
-          <EventsTable events={recentEvents} />
+          <EventsTable 
+            upcomingEvents={upcomingEvents} 
+            pastEvents={pastEvents}
+          />
         </div>
         
         {/* Recent Registrations */}

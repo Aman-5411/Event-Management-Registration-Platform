@@ -2,14 +2,14 @@ import { Calendar, Users, TrendingUp, Award } from 'lucide-react';
 
 interface KPICardsProps {
   totalEvents: number;
-  publishedEvents: number;
+  activeEvents: number;
   totalRegistrations: number;
   avgRegistrations: number;
 }
 
 export default function KPICards({
   totalEvents,
-  publishedEvents,
+  activeEvents,
   totalRegistrations,
   avgRegistrations,
 }: KPICardsProps) {
@@ -22,8 +22,8 @@ export default function KPICards({
       bgColor: 'bg-blue-500',
     },
     {
-      title: 'Published Events',
-      value: publishedEvents,
+      title: 'Active Events',
+      value: activeEvents,
       icon: Award,
       color: 'bg-forest-emerald-soft text-forest-emerald',
       bgColor: 'bg-forest-emerald',

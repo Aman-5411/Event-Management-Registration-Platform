@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { UserPlus, Mail, Lock, Building, Phone, FileText } from 'lucide-react';
+import { UserPlus, Mail, Lock, Building, Phone, FileText, Upload } from 'lucide-react';
 
 export default function SignupPage() {
   const router = useRouter();
@@ -13,9 +13,11 @@ export default function SignupPage() {
     phone: '',
     password: '',
     description: '',
+    logoUrl: '',
   });
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [generalError, setGeneralError] = useState('');
   
   const handleChange = (
@@ -31,6 +33,50 @@ export default function SignupPage() {
         ...errors,
         [e.target.name]: [],
       });
+    }
+  };
+  
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    // Validate file size (5MB max)
+    if (file.size > 5 * 1024 * 1024) {
+      setErrors({ ...errors, logoUrl: ['File size must be less than 5MB'] });
+      return;
+    }
+    
+    // Validate file type
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+    if (!allowedTypes.includes(file.type)) {
+      setErrors({ ...errors, logoUrl: ['Only JPEG, PNG, WebP, and GIF files are allowed'] });
+      return;
+    }
+    
+    setUploading(true);
+    setErrors({ ...errors, logoUrl: [] });
+    
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      const response = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      
+      const data = await response.json();
+      
+      if (!response.ok) {
+        setErrors({ ...errors, logoUrl: [data.error || 'Upload failed'] });
+        return;
+      }
+      
+      setFormData((prev) => ({ ...prev, logoUrl: data.data.url }));
+    } catch (error) {
+      setErrors({ ...errors, logoUrl: ['Upload failed. Please try again.'] });
+    } finally {
+      setUploading(false);
     }
   };
   
@@ -98,7 +144,7 @@ export default function SignupPage() {
                 htmlFor="name"
                 className="block text-sm font-medium text-gray-700 mb-2"
               >
-                Organization Name
+                Organization Name *
               </label>
               <div className="relative">
                 <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
@@ -112,6 +158,7 @@ export default function SignupPage() {
                     errors.name ? 'border-red-300' : 'border-gray-300'
                   }`}
                   placeholder="Acme Events Inc."
+                  required
                 />
               </div>
               {errors.name && (
@@ -125,7 +172,7 @@ export default function SignupPage() {
                 htmlFor="email"
                 className="block text-sm font-medium text-gray-700 mb-2"
               >
-                Email Address
+                Email Address *
               </label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
@@ -139,6 +186,7 @@ export default function SignupPage() {
                     errors.email ? 'border-red-300' : 'border-gray-300'
                   }`}
                   placeholder="you@example.com"
+                  required
                 />
               </div>
               {errors.email && (
@@ -152,7 +200,7 @@ export default function SignupPage() {
                 htmlFor="phone"
                 className="block text-sm font-medium text-gray-700 mb-2"
               >
-                Phone Number
+                Phone Number *
               </label>
               <div className="relative">
                 <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
@@ -166,6 +214,7 @@ export default function SignupPage() {
                     errors.phone ? 'border-red-300' : 'border-gray-300'
                   }`}
                   placeholder="+1 (555) 000-0000"
+                  required
                 />
               </div>
               {errors.phone && (
@@ -179,7 +228,7 @@ export default function SignupPage() {
                 htmlFor="password"
                 className="block text-sm font-medium text-gray-700 mb-2"
               >
-                Password
+                Password *
               </label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
@@ -193,6 +242,7 @@ export default function SignupPage() {
                     errors.password ? 'border-red-300' : 'border-gray-300'
                   }`}
                   placeholder="At least 6 characters"
+                  required
                 />
               </div>
               {errors.password && (
@@ -200,7 +250,52 @@ export default function SignupPage() {
               )}
             </div>
             
-            {/* Description (Optional) */}
+            {/* Logo Upload */}
+            <div>
+              <label
+                htmlFor="logo"
+                className="block text-sm font-medium text-gray-700 mb-2"
+              >
+                Organization Logo <span className="text-gray-400">(Optional)</span>
+              </label>
+              <div className="flex items-center gap-4">
+                {formData.logoUrl && (
+                  <div className="h-16 w-16 rounded-lg border-2 border-gray-200 overflow-hidden">
+                    <img
+                      src={formData.logoUrl}
+                      alt="Logo preview"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                )}
+                <label className="flex-1 cursor-pointer">
+                  <div className={`flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed rounded-lg hover:bg-gray-50 transition-colors ${
+                    uploading ? 'opacity-50 cursor-not-allowed' : ''
+                  }`}>
+                    <Upload className="h-5 w-5 text-gray-400" />
+                    <span className="text-sm text-gray-600">
+                      {uploading ? 'Uploading...' : formData.logoUrl ? 'Change Logo' : 'Upload Logo'}
+                    </span>
+                  </div>
+                  <input
+                    type="file"
+                    id="logo"
+                    accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
+                    onChange={handleLogoUpload}
+                    disabled={uploading}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+              {errors.logoUrl && (
+                <p className="mt-1 text-sm text-red-600">{errors.logoUrl[0]}</p>
+              )}
+              <p className="mt-1 text-xs text-gray-500">
+                JPEG, PNG, WebP, or GIF. Max 5MB.
+              </p>
+            </div>
+            
+            {/* Description */}
             <div>
               <label
                 htmlFor="description"
@@ -225,7 +320,7 @@ export default function SignupPage() {
             {/* Submit */}
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || uploading}
               className="w-full py-3 bg-forest-emerald text-white rounded-lg hover:bg-forest-emerald-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
             >
               {loading ? 'Creating account...' : 'Create Account'}

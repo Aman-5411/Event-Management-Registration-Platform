@@ -11,6 +11,7 @@ const signupSchema = z.object({
   phone: z.string().min(10, 'Phone must be at least 10 characters'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
   description: z.string().optional(),
+  logoUrl: z.string().optional(),
 });
 
 export const POST = apiHandler(async (request: NextRequest) => {
@@ -26,7 +27,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     );
   }
   
-  const { name, email, phone, password, description } = validation.data;
+  const { name, email, phone, password, description, logoUrl } = validation.data;
   
   // Check if email already exists
   const existing = await prisma.organization.findUnique({
@@ -48,6 +49,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
       phone,
       passwordHash,
       description,
+      logoUrl,
       role: 'ORG',
       isActive: true,
     },
