@@ -1,0 +1,282 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, ArrowRight, Save } from 'lucide-react';
+import BasicDetailsStep from '@/components/events/wizard/BasicDetailsStep';
+import MediaStep from '@/components/events/wizard/MediaStep';
+import TicketsStep from '@/components/events/wizard/TicketsStep';
+
+type StepType = 'basic' | 'media' | 'tickets';
+
+interface EventFormData {
+  // Basic Details
+  name: string;
+  description: string;
+  category: string;
+  eventDate: string;
+  startTime: string;
+  endTime: string;
+  mode: 'ONLINE' | 'OFFLINE';
+  venue: string;
+  organizerName: string;
+  contactEmail: string;
+  contactPhone: string;
+  maxCapacity: number;
+  regStartDate: string;
+  regEndDate: string;
+  
+  // Media
+  bannerUrl: string;
+  logoUrl: string;
+  promoVideoUrl: string;
+  galleryUrls: string[];
+  
+  // Tickets
+  ticketCategories: Array<{
+    name: string;
+    description: string;
+    quantity: number;
+  }>;
+}
+
+const STEPS: { id: StepType; title: string; description: string }[] = [
+  {
+    id: 'basic',
+    title: 'Basic Details',
+    description: 'Event information and schedule',
+  },
+  {
+    id: 'media',
+    title: 'Media & Branding',
+    description: 'Visuals and promotional content',
+  },
+  {
+    id: 'tickets',
+    title: 'Tickets & Registration',
+    description: 'Ticket categories and capacity',
+  },
+];
+
+export default function NewEventPage() {
+  const router = useRouter();
+  const [currentStep, setCurrentStep] = useState<StepType>('basic');
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState<EventFormData>({
+    name: '',
+    description: '',
+    category: '',
+    eventDate: '',
+    startTime: '',
+    endTime: '',
+    mode: 'OFFLINE',
+    venue: '',
+    organizerName: '',
+    contactEmail: '',
+    contactPhone: '',
+    maxCapacity: 100,
+    regStartDate: '',
+    regEndDate: '',
+    bannerUrl: '',
+    logoUrl: '',
+    promoVideoUrl: '',
+    galleryUrls: [],
+    ticketCategories: [
+      { name: 'General', description: 'General admission', quantity: 100 },
+    ],
+  });
+  
+  const currentStepIndex = STEPS.findIndex((s) => s.id === currentStep);
+  const isFirstStep = currentStepIndex === 0;
+  const isLastStep = currentStepIndex === STEPS.length - 1;
+  
+  const updateFormData = (data: Partial<EventFormData>) => {
+    setFormData((prev) => ({ ...prev, ...data }));
+  };
+  
+  const goToNextStep = () => {
+    if (!isLastStep) {
+      setCurrentStep(STEPS[currentStepIndex + 1].id);
+    }
+  };
+  
+  const goToPreviousStep = () => {
+    if (!isFirstStep) {
+      setCurrentStep(STEPS[currentStepIndex - 1].id);
+    }
+  };
+  
+  const handleSaveDraft = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch('/api/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...formData, status: 'DRAFT' }),
+      });
+      
+      const data = await response.json();
+      
+      if (response.ok) {
+        router.push(`/dashboard/events/${data.data.id}`);
+      } else {
+        alert(data.error || 'Failed to save draft');
+      }
+    } catch (error) {
+      alert('Something went wrong');
+    } finally {
+      setLoading(false);
+    }
+  };
+  
+  const handlePublish = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch('/api/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...formData, status: 'PUBLISHED' }),
+      });
+      
+      const data = await response.json();
+      
+      if (response.ok) {
+        router.push(`/dashboard/events/${data.data.id}`);
+      } else {
+        alert(data.error || 'Failed to publish event');
+      }
+    } catch (error) {
+      alert('Something went wrong');
+    } finally {
+      setLoading(false);
+    }
+  };
+  
+  return (
+    <div className="min-h-screen bg-canvas">
+      {/* Header */}
+      <div className="bg-white border-b border-gray-200">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <button
+            onClick={() => router.push('/dashboard')}
+            className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-4"
+          >
+            <ArrowLeft size={20} />
+            Back to Dashboard
+          </button>
+          <h1 className="text-3xl font-heading font-bold text-gray-900">
+            Create New Event
+          </h1>
+          <p className="text-gray-600 mt-2">
+            Follow the steps to create your event
+          </p>
+        </div>
+      </div>
+      
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Step Indicator */}
+        <div className="mb-8">
+          <div className="flex items-center justify-between">
+            {STEPS.map((step, index) => {
+              const isActive = step.id === currentStep;
+              const isCompleted = index < currentStepIndex;
+              
+              return (
+                <div
+                  key={step.id}
+                  className={`flex-1 ${index !== STEPS.length - 1 ? 'pr-4' : ''}`}
+                >
+                  <div className="flex items-center">
+                    <div
+                      className={`h-10 w-10 rounded-full flex items-center justify-center font-semibold ${
+                        isActive
+                          ? 'bg-forest-emerald text-white'
+                          : isCompleted
+                          ? 'bg-forest-emerald text-white'
+                          : 'bg-gray-200 text-gray-500'
+                      }`}
+                    >
+                      {index + 1}
+                    </div>
+                    <div className="ml-3 flex-1">
+                      <p
+                        className={`text-sm font-medium ${
+                          isActive ? 'text-forest-emerald' : 'text-gray-900'
+                        }`}
+                      >
+                        {step.title}
+                      </p>
+                      <p className="text-xs text-gray-500">{step.description}</p>
+                    </div>
+                    {index !== STEPS.length - 1 && (
+                      <div
+                        className={`h-0.5 w-full ml-4 ${
+                          isCompleted ? 'bg-forest-emerald' : 'bg-gray-200'
+                        }`}
+                      />
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        
+        {/* Step Content */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8">
+          {currentStep === 'basic' && (
+            <BasicDetailsStep formData={formData} updateFormData={updateFormData} />
+          )}
+          {currentStep === 'media' && (
+            <MediaStep formData={formData} updateFormData={updateFormData} />
+          )}
+          {currentStep === 'tickets' && (
+            <TicketsStep formData={formData} updateFormData={updateFormData} />
+          )}
+        </div>
+        
+        {/* Navigation Buttons */}
+        <div className="mt-8 flex items-center justify-between">
+          <button
+            onClick={goToPreviousStep}
+            disabled={isFirstStep}
+            className="inline-flex items-center gap-2 px-6 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
+          >
+            <ArrowLeft size={20} />
+            Previous
+          </button>
+          
+          <div className="flex items-center gap-3">
+            <button
+              onClick={handleSaveDraft}
+              disabled={loading}
+              className="inline-flex items-center gap-2 px-6 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
+            >
+              <Save size={20} />
+              Save Draft
+            </button>
+            
+            {!isLastStep ? (
+              <button
+                onClick={goToNextStep}
+                className="inline-flex items-center gap-2 px-6 py-3 bg-forest-emerald text-white rounded-lg hover:bg-forest-emerald-hover transition-colors font-medium"
+              >
+                Next
+                <ArrowRight size={20} />
+              </button>
+            ) : (
+              <button
+                onClick={handlePublish}
+                disabled={loading}
+                className="inline-flex items-center gap-2 px-6 py-3 bg-terracotta text-white rounded-lg hover:bg-terracotta-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
+              >
+                Publish Event
+                <ArrowRight size={20} />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
