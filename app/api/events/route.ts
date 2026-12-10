@@ -28,13 +28,22 @@ const eventSchema = z.object({
   maxCapacity: z.number().int().min(1, 'Capacity must be at least 1'),
   regStartDate: z.string().min(1, 'Registration start date is required'),
   regEndDate: z.string().min(1, 'Registration end date is required'),
-  bannerUrl: z.string().optional(),
-  logoUrl: z.string().optional(),
+  bannerUrl: z.string().optional().refine(
+    (val) => !val || val === '' || val.startsWith('/') || val.startsWith('http://') || val.startsWith('https://') || val.startsWith('data:image/'),
+    { message: 'Banner URL must be empty, a relative path, data URI, or valid http/https URL' }
+  ),
+  logoUrl: z.string().optional().refine(
+    (val) => !val || val === '' || val.startsWith('/') || val.startsWith('http://') || val.startsWith('https://') || val.startsWith('data:image/'),
+    { message: 'Logo URL must be empty, a relative path, data URI, or valid http/https URL' }
+  ),
   promoVideoUrl: z.string().optional().refine(
     (val) => !val || val === '' || val.startsWith('http://') || val.startsWith('https://'),
     { message: 'Promo video URL must be empty or a valid http/https URL' }
   ),
-  galleryUrls: z.array(z.string()).optional(),
+  galleryUrls: z.array(z.string()).optional().refine(
+    (val) => !val || val.every(url => url === '' || url.startsWith('/') || url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:image/')),
+    { message: 'Gallery URLs must be empty, relative paths, data URIs, or valid http/https URLs' }
+  ),
   ticketCategories: z.array(ticketCategorySchema).min(1, 'At least one ticket category is required'),
   status: z.enum(['DRAFT', 'PUBLISHED']).optional(),
 });
@@ -67,6 +76,87 @@ export const POST = apiHandler(async (request: NextRequest) => {
     slug = `${slug}-${Date.now()}`;
   }
   
+  // Auto-initialize default landing page config
+  const defaultLandingConfig = {
+    template: 'editorial-classic',
+    colors: {
+      primary: '#0F5132',
+      accent: '#C8553D',
+    },
+    fonts: {
+      heading: 'Plus Jakarta Sans',
+      body: 'Inter',
+    },
+    hero: {
+      title: data.name,
+      subtitle: data.description.slice(0, 100),
+      highlights: [],
+    },
+    sections: [
+      {
+        id: 'about',
+        type: 'about',
+        visible: true,
+        order: 0,
+        content: {
+          heading: 'About the Event',
+          description: data.description,
+          highlights: [],
+        },
+      },
+      {
+        id: 'venue',
+        type: 'venue',
+        visible: true,
+        order: 1,
+        content: {
+          heading: 'Venue Details',
+          address: data.venue,
+          directions: '',
+        },
+      },
+      {
+        id: 'contact',
+        type: 'contact',
+        visible: true,
+        order: 2,
+        content: {
+          heading: 'Contact Us',
+          organizerName: data.organizerName,
+          email: data.contactEmail,
+          phone: data.contactPhone,
+          website: '',
+        },
+      },
+    ],
+  };
+  
+  // Auto-initialize default registration form schema
+  const defaultFormSchema = [
+    {
+      id: 'name',
+      type: 'short_text',
+      label: 'Full Name',
+      placeholder: 'Enter your full name',
+      required: true,
+      validation: { minLength: 2 },
+    },
+    {
+      id: 'email',
+      type: 'email',
+      label: 'Email Address',
+      placeholder: 'your.email@example.com',
+      required: true,
+    },
+    {
+      id: 'phone',
+      type: 'phone',
+      label: 'Phone Number',
+      placeholder: '+1-555-0000',
+      required: true,
+    },
+  ];
+  
   // Validate ticket capacity doesn't exceed max capacity
   const totalTicketCapacity = data.ticketCategories.reduce(
     (sum, cat) => sum + cat.quantity,
@@ -79,7 +169,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     );
   }
   
-  // Create event with ticket categories
+  // Create event with ticket categories and auto-initialized configs
   const event = await prisma.event.create({
     data: {
       slug,
@@ -99,9 +189,11 @@ export const POST = apiHandler(async (request: NextRequest) => {
       regEndDate: new Date(data.regEndDate),
       bannerUrl: data.bannerUrl,
       logoUrl: data.logoUrl,
-      promoVideoUrl: data.promoVideoUrl,
+      promoVideoUrl: data.promoVideoUrl || '',
       galleryUrls: data.galleryUrls || [],
       status: data.status || 'DRAFT',
+      landingConfig: defaultLandingConfig as any,
+      formSchema: defaultFormSchema as any,
       organizationId: user.userId,
       ticketCategories: {
         create: data.ticketCategories.map((cat, index) => ({

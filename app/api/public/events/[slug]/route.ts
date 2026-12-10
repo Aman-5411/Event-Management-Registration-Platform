@@ -51,6 +51,92 @@ export const GET = apiHandler(async (request: NextRequest, { params }: { params:
     return errorResponse('This event is not publicly available', 403);
   }
   
+  // Auto-generate default configs if null
+  let landingConfig = event.landingConfig;
+  if (!landingConfig) {
+    landingConfig = {
+      template: 'editorial-classic',
+      colors: {
+        primary: '#0F5132',
+        accent: '#C8553D',
+      },
+      fonts: {
+        heading: 'Plus Jakarta Sans',
+        body: 'Inter',
+      },
+      hero: {
+        title: event.name,
+        subtitle: event.description.slice(0, 100),
+        highlights: [],
+      },
+      sections: [
+        {
+          id: 'about',
+          type: 'about',
+          visible: true,
+          order: 0,
+          content: {
+            heading: 'About the Event',
+            description: event.description,
+            highlights: [],
+          },
+        },
+        {
+          id: 'venue',
+          type: 'venue',
+          visible: true,
+          order: 1,
+          content: {
+            heading: 'Venue Details',
+            address: event.venue || '',
+            directions: '',
+          },
+        },
+        {
+          id: 'contact',
+          type: 'contact',
+          visible: true,
+          order: 2,
+          content: {
+            heading: 'Contact Us',
+            organizerName: event.organizerName,
+            email: event.contactEmail,
+            phone: event.contactPhone,
+            website: '',
+          },
+        },
+      ],
+    };
+  }
+  
+  let formSchema = event.formSchema;
+  if (!formSchema) {
+    formSchema = [
+      {
+        id: 'name',
+        type: 'short_text',
+        label: 'Full Name',
+        placeholder: 'Enter your full name',
+        required: true,
+        validation: { minLength: 2 },
+      },
+      {
+        id: 'email',
+        type: 'email',
+        label: 'Email Address',
+        placeholder: 'your.email@example.com',
+        required: true,
+      },
+      {
+        id: 'phone',
+        type: 'phone',
+        label: 'Phone Number',
+        placeholder: '+1-555-0000',
+        required: true,
+      },
+    ];
+  }
+  
   // Calculate remaining seats
   const totalRegistrations = event._count.registrations;
   const remainingCapacity = event.maxCapacity - totalRegistrations;
@@ -77,6 +163,8 @@ export const GET = apiHandler(async (request: NextRequest, { params }: { params:
   return successResponse({
     event: {
       ...event,
+      landingConfig: landingConfig as any,
+      formSchema: formSchema as any,
       remainingCapacity,
       totalRegistrations,
       ticketCategories: ticketCategoriesWithRemaining,

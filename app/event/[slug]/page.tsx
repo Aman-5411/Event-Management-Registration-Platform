@@ -168,18 +168,17 @@ export default function PublicEventPage() {
   
   if (!event) return null;
   
-  // Render landing page if landingConfig exists
-  if (event.landingConfig) {
-    return (
-      <div className="min-h-screen bg-canvas">
-        <LandingPageRenderer
-          config={event.landingConfig}
-          eventData={event}
-          previewMode={false}
-        />
-        
-        {/* Registration Section */}
-        <section id="register" className="py-20 px-6 bg-white">
+  // Always render landing page (defaults now auto-generated if null)
+  return (
+    <div className="min-h-screen bg-canvas">
+      <LandingPageRenderer
+        config={event.landingConfig}
+        eventData={event}
+        previewMode={false}
+      />
+      
+      {/* Registration Section */}
+      <section id="register" className="py-20 px-6 bg-white">
           <div className="max-w-2xl mx-auto">
             <h2 className="text-4xl font-heading font-bold text-gray-900 mb-4 text-center">
               Register Now
@@ -469,62 +468,3 @@ export default function PublicEventPage() {
       </div>
     );
   }
-  
-  // Fallback if no landing config - simple event page
-  return (
-    <div className="min-h-screen bg-canvas py-12 px-4">
-      <div className="max-w-4xl mx-auto">
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8">
-          <h1 className="text-4xl font-heading font-bold text-gray-900 mb-4">
-            {event.name}
-          </h1>
-          <p className="text-gray-600 mb-8">{event.description}</p>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-            <div className="flex items-start gap-3">
-              <Calendar size={20} className="text-forest-emerald mt-0.5" />
-              <div>
-                <p className="text-sm text-gray-600">Date</p>
-                <p className="font-medium text-gray-900">
-                  {new Date(event.eventDate).toLocaleDateString()}
-                </p>
-              </div>
-            </div>
-            
-            <div className="flex items-start gap-3">
-              <Clock size={20} className="text-forest-emerald mt-0.5" />
-              <div>
-                <p className="text-sm text-gray-600">Time</p>
-                <p className="font-medium text-gray-900">
-                  {event.startTime} - {event.endTime}
-                </p>
-              </div>
-            </div>
-            
-            <div className="flex items-start gap-3">
-              <MapPin size={20} className="text-forest-emerald mt-0.5" />
-              <div>
-                <p className="text-sm text-gray-600">Mode</p>
-                <p className="font-medium text-gray-900">{event.mode}</p>
-              </div>
-            </div>
-            
-            {event.venue && (
-              <div className="flex items-start gap-3">
-                <MapPin size={20} className="text-forest-emerald mt-0.5" />
-                <div>
-                  <p className="text-sm text-gray-600">Venue</p>
-                  <p className="font-medium text-gray-900">{event.venue}</p>
-                </div>
-              </div>
-            )}
-          </div>
-          
-          <p className="text-center text-gray-600">
-            Registration form is being configured. Please check back later.
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}

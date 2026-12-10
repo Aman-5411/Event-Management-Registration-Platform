@@ -1,13 +1,17 @@
+'use client';
+
 import { Calendar, Clock, MapPin, User, Mail, Phone, Users } from 'lucide-react';
 
 interface BasicDetailsStepProps {
   formData: any;
   updateFormData: (data: any) => void;
+  errors?: Record<string, string>;
 }
 
 export default function BasicDetailsStep({
   formData,
   updateFormData,
+  errors = {},
 }: BasicDetailsStepProps) {
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -17,6 +21,9 @@ export default function BasicDetailsStep({
       [name]: type === 'number' ? parseInt(value) || 0 : value,
     });
   };
+  
+  const descriptionLength = formData.description?.length || 0;
+  const isDescriptionValid = descriptionLength >= 10;
   
   return (
     <div className="space-y-6">
@@ -40,16 +47,21 @@ export default function BasicDetailsStep({
           name="name"
           value={formData.name}
           onChange={handleChange}
-          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald"
+          className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald ${
+            errors.name ? 'border-terracotta' : 'border-gray-300'
+          }`}
           placeholder="e.g., Tech Conference 2026"
           required
         />
+        {errors.name && (
+          <p className="mt-1 text-sm text-terracotta">{errors.name}</p>
+        )}
       </div>
       
       {/* Description */}
       <div>
         <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-2">
-          Description *
+          Description * <span className="text-xs text-gray-500">({descriptionLength} / 10 min)</span>
         </label>
         <textarea
           id="description"
@@ -57,10 +69,18 @@ export default function BasicDetailsStep({
           value={formData.description}
           onChange={handleChange}
           rows={4}
-          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald resize-none"
+          className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald resize-none ${
+            errors.description || (!isDescriptionValid && descriptionLength > 0) ? 'border-terracotta' : 'border-gray-300'
+          }`}
           placeholder="Describe your event, what attendees can expect, and why they should join..."
           required
         />
+        {!isDescriptionValid && descriptionLength > 0 && (
+          <p className="mt-1 text-sm text-terracotta">Description must be at least 10 characters</p>
+        )}
+        {errors.description && (
+          <p className="mt-1 text-sm text-terracotta">{errors.description}</p>
+        )}
       </div>
       
       {/* Category */}
@@ -73,7 +93,9 @@ export default function BasicDetailsStep({
           name="category"
           value={formData.category}
           onChange={handleChange}
-          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald"
+          className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald ${
+            errors.category ? 'border-terracotta' : 'border-gray-300'
+          }`}
           required
         >
           <option value="">Select a category</option>
@@ -88,6 +110,9 @@ export default function BasicDetailsStep({
           <option value="Festival">Festival</option>
           <option value="Other">Other</option>
         </select>
+        {errors.category && (
+          <p className="mt-1 text-sm text-terracotta">{errors.category}</p>
+        )}
       </div>
       
       {/* Date and Time */}
@@ -104,10 +129,15 @@ export default function BasicDetailsStep({
               name="eventDate"
               value={formData.eventDate}
               onChange={handleChange}
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald"
+              className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald ${
+                errors.eventDate ? 'border-terracotta' : 'border-gray-300'
+              }`}
               required
             />
           </div>
+          {errors.eventDate && (
+            <p className="mt-1 text-sm text-terracotta">{errors.eventDate}</p>
+          )}
         </div>
         
         <div>
@@ -122,10 +152,15 @@ export default function BasicDetailsStep({
               name="startTime"
               value={formData.startTime}
               onChange={handleChange}
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald"
+              className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald ${
+                errors.startTime ? 'border-terracotta' : 'border-gray-300'
+              }`}
               required
             />
           </div>
+          {errors.startTime && (
+            <p className="mt-1 text-sm text-terracotta">{errors.startTime}</p>
+          )}
         </div>
         
         <div>
@@ -140,10 +175,15 @@ export default function BasicDetailsStep({
               name="endTime"
               value={formData.endTime}
               onChange={handleChange}
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald"
+              className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald ${
+                errors.endTime ? 'border-terracotta' : 'border-gray-300'
+              }`}
               required
             />
           </div>
+          {errors.endTime && (
+            <p className="mt-1 text-sm text-terracotta">{errors.endTime}</p>
+          )}
         </div>
       </div>
       
@@ -191,7 +231,9 @@ export default function BasicDetailsStep({
             value={formData.venue}
             onChange={handleChange}
             rows={2}
-            className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald resize-none"
+            className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald resize-none ${
+              errors.venue ? 'border-terracotta' : 'border-gray-300'
+            }`}
             placeholder={
               formData.mode === 'ONLINE'
                 ? 'e.g., Zoom, Microsoft Teams, or meeting link'
@@ -200,6 +242,9 @@ export default function BasicDetailsStep({
             required
           />
         </div>
+        {errors.venue && (
+          <p className="mt-1 text-sm text-terracotta">{errors.venue}</p>
+        )}
       </div>
       
       {/* Organizer Details */}
@@ -216,11 +261,16 @@ export default function BasicDetailsStep({
               name="organizerName"
               value={formData.organizerName}
               onChange={handleChange}
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald"
+              className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald ${
+                errors.organizerName ? 'border-terracotta' : 'border-gray-300'
+              }`}
               placeholder="Contact person"
               required
             />
           </div>
+          {errors.organizerName && (
+            <p className="mt-1 text-sm text-terracotta">{errors.organizerName}</p>
+          )}
         </div>
         
         <div>
@@ -235,11 +285,16 @@ export default function BasicDetailsStep({
               name="contactEmail"
               value={formData.contactEmail}
               onChange={handleChange}
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald"
+              className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald ${
+                errors.contactEmail ? 'border-terracotta' : 'border-gray-300'
+              }`}
               placeholder="contact@example.com"
               required
             />
           </div>
+          {errors.contactEmail && (
+            <p className="mt-1 text-sm text-terracotta">{errors.contactEmail}</p>
+          )}
         </div>
         
         <div>
@@ -254,11 +309,16 @@ export default function BasicDetailsStep({
               name="contactPhone"
               value={formData.contactPhone}
               onChange={handleChange}
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald"
+              className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald ${
+                errors.contactPhone ? 'border-terracotta' : 'border-gray-300'
+              }`}
               placeholder="+1 (555) 000-0000"
               required
             />
           </div>
+          {errors.contactPhone && (
+            <p className="mt-1 text-sm text-terracotta">{errors.contactPhone}</p>
+          )}
         </div>
       </div>
       
@@ -277,11 +337,16 @@ export default function BasicDetailsStep({
               value={formData.maxCapacity}
               onChange={handleChange}
               min="1"
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald"
+              className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald ${
+                errors.maxCapacity ? 'border-terracotta' : 'border-gray-300'
+              }`}
               placeholder="100"
               required
             />
           </div>
+          {errors.maxCapacity && (
+            <p className="mt-1 text-sm text-terracotta">{errors.maxCapacity}</p>
+          )}
         </div>
         
         <div>
@@ -296,10 +361,15 @@ export default function BasicDetailsStep({
               name="regStartDate"
               value={formData.regStartDate}
               onChange={handleChange}
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald"
+              className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald ${
+                errors.regStartDate ? 'border-terracotta' : 'border-gray-300'
+              }`}
               required
             />
           </div>
+          {errors.regStartDate && (
+            <p className="mt-1 text-sm text-terracotta">{errors.regStartDate}</p>
+          )}
         </div>
         
         <div>
@@ -314,10 +384,15 @@ export default function BasicDetailsStep({
               name="regEndDate"
               value={formData.regEndDate}
               onChange={handleChange}
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald"
+              className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald ${
+                errors.regEndDate ? 'border-terracotta' : 'border-gray-300'
+              }`}
               required
             />
           </div>
+          {errors.regEndDate && (
+            <p className="mt-1 text-sm text-terracotta">{errors.regEndDate}</p>
+          )}
         </div>
       </div>
     </div>

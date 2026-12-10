@@ -62,6 +62,8 @@ export default function NewEventPage() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState<StepType>('basic');
   const [loading, setLoading] = useState(false);
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+  const [generalError, setGeneralError] = useState('');
   const [formData, setFormData] = useState<EventFormData>({
     name: '',
     description: '',
@@ -92,11 +94,76 @@ export default function NewEventPage() {
   
   const updateFormData = (data: Partial<EventFormData>) => {
     setFormData((prev) => ({ ...prev, ...data }));
+    // Clear validation errors for updated fields
+    setValidationErrors((prev) => {
+      const updated = { ...prev };
+      Object.keys(data).forEach(key => delete updated[key]);
+      return updated;
+    });
+  };
+  
+  const validateBasicStep = (): boolean => {
+    const errors: Record<string, string> = {};
+    
+    if (!formData.name || formData.name.trim().length < 3) {
+      errors.name = 'Event name must be at least 3 characters';
+    }
+    if (!formData.description || formData.description.trim().length < 10) {
+      errors.description = 'Description must be at least 10 characters';
+    }
+    if (!formData.category) {
+      errors.category = 'Category is required';
+    }
+    if (!formData.eventDate) {
+      errors.eventDate = 'Event date is required';
+    }
+    if (!formData.startTime) {
+      errors.startTime = 'Start time is required';
+    }
+    if (!formData.endTime) {
+      errors.endTime = 'End time is required';
+    }
+    if (!formData.venue || formData.venue.trim().length < 1) {
+      errors.venue = 'Venue/Platform is required';
+    }
+    if (!formData.organizerName || formData.organizerName.trim().length < 1) {
+      errors.organizerName = 'Organizer name is required';
+    }
+    if (!formData.contactEmail) {
+      errors.contactEmail = 'Contact email is required';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.contactEmail)) {
+      errors.contactEmail = 'Invalid email address';
+    }
+    if (!formData.contactPhone || formData.contactPhone.trim().length < 10) {
+      errors.contactPhone = 'Phone must be at least 10 characters';
+    }
+    if (!formData.maxCapacity || formData.maxCapacity < 1) {
+      errors.maxCapacity = 'Capacity must be at least 1';
+    }
+    if (!formData.regStartDate) {
+      errors.regStartDate = 'Registration start date is required';
+    }
+    if (!formData.regEndDate) {
+      errors.regEndDate = 'Registration end date is required';
+    }
+    
+    setValidationErrors(errors);
+    setGeneralError('');
+    return Object.keys(errors).length === 0;
   };
   
   const goToNextStep = () => {
+    if (currentStep === 'basic') {
+      // Validate basic step before proceeding
+      if (!validateBasicStep()) {
+        setGeneralError('Please fix the errors above before proceeding');
+        return;
+      }
+    }
+    
     if (!isLastStep) {
       setCurrentStep(STEPS[currentStepIndex + 1].id);
+      setGeneralError('');
     }
   };
   
@@ -108,6 +175,9 @@ export default function NewEventPage() {
   
   const handleSaveDraft = async () => {
     setLoading(true);
+    setValidationErrors({});
+    setGeneralError('');
+    
     try {
       const response = await fetch('/api/events', {
         method: 'POST',
@@ -118,22 +188,27 @@ export default function NewEventPage() {
       const data = await response.json();
       
       if (!response.ok) {
-        // Display server error message
-        alert(data.error || 'Failed to save draft');
+        // Display server validation errors
+        if (data.details) {
+          setValidationErrors(data.details);
+          setGeneralError('Please fix the validation errors below');
+        } else {
+          setGeneralError(data.error || 'Failed to save draft');
+        }
         return;
       }
       
       // Extract event ID from correct JSON path: { success: true, data: { event: { id } } }
       const eventId = data?.data?.event?.id;
       if (!eventId) {
-        alert('Event created but ID is missing. Please refresh the dashboard.');
+        setGeneralError('Event created but ID is missing. Please refresh the dashboard.');
         router.push('/dashboard');
         return;
       }
       
       router.push(`/dashboard/events/${eventId}`);
     } catch (error) {
-      alert('Something went wrong. Please try again.');
+      setGeneralError('Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -141,6 +216,9 @@ export default function NewEventPage() {
   
   const handlePublish = async () => {
     setLoading(true);
+    setValidationErrors({});
+    setGeneralError('');
+    
     try {
       const response = await fetch('/api/events', {
         method: 'POST',
@@ -151,22 +229,27 @@ export default function NewEventPage() {
       const data = await response.json();
       
       if (!response.ok) {
-        // Display server error message
-        alert(data.error || 'Failed to publish event');
+        // Display server validation errors
+        if (data.details) {
+          setValidationErrors(data.details);
+          setGeneralError('Please fix the validation errors below');
+        } else {
+          setGeneralError(data.error || 'Failed to publish event');
+        }
         return;
       }
       
       // Extract event ID from correct JSON path: { success: true, data: { event: { id } } }
       const eventId = data?.data?.event?.id;
       if (!eventId) {
-        alert('Event published but ID is missing. Please refresh the dashboard.');
+        setGeneralError('Event published but ID is missing. Please refresh the dashboard.');
         router.push('/dashboard');
         return;
       }
       
       router.push(`/dashboard/events/${eventId}`);
     } catch (error) {
-      alert('Something went wrong. Please try again.');
+      setGeneralError('Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -242,10 +325,26 @@ export default function NewEventPage() {
           </div>
         </div>
         
+        {/* Error Banner */}
+        {generalError && (
+          <div className="mb-6 p-4 bg-terracotta/10 border-2 border-terracotta rounded-lg">
+            <p className="text-sm font-medium text-terracotta">{generalError}</p>
+            {Object.keys(validationErrors).length > 0 && (
+              <ul className="mt-2 ml-4 list-disc text-sm text-terracotta space-y-1">
+                {Object.entries(validationErrors).map(([field, error]) => (
+                  <li key={field}>
+                    <span className="font-medium">{field}:</span> {Array.isArray(error) ? error[0] : error}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+        
         {/* Step Content */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8">
           {currentStep === 'basic' && (
-            <BasicDetailsStep formData={formData} updateFormData={updateFormData} />
+            <BasicDetailsStep formData={formData} updateFormData={updateFormData} errors={validationErrors} />
           )}
           {currentStep === 'media' && (
             <MediaStep formData={formData} updateFormData={updateFormData} />
