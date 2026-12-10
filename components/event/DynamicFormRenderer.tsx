@@ -83,7 +83,8 @@ export default function DynamicFormRenderer({
     e.preventDefault();
     
     if (previewMode) {
-      alert('Preview mode - form submission disabled');
+      // In preview mode, just show a message without alert
+      console.log('Preview mode - form submission disabled');
       return;
     }
     

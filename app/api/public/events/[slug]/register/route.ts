@@ -138,107 +138,134 @@ export const POST = apiHandler(async (request: NextRequest, { params }: { params
   const { ticketCategoryId, participantName, participantEmail, participantPhone, responses } = validation.data;
   
   try {
-    // Execute registration in transaction
-    const result = await prisma.$transaction(async (tx) => {
-      // 1. Fetch event with organization and form schema
-      const event = await tx.event.findUnique({
-        where: { slug },
-        include: {
-          organization: {
-            select: { id: true, name: true, isActive: true },
-          },
-          ticketCategories: true,
-          _count: {
-            select: { registrations: true },
-          },
+    // ============================================================================
+    // PHASE 1: Pre-flight checks OUTSIDE transaction (read-only operations)
+    // ============================================================================
+    
+    // 1. Fetch event with organization and form schema
+    const event = await prisma.event.findUnique({
+      where: { slug },
+      include: {
+        organization: {
+          select: { id: true, name: true, isActive: true },
         },
+        ticketCategories: true,
+        _count: {
+          select: { registrations: true },
+        },
+      },
+    });
+    
+    if (!event) {
+      return errorResponse('Event not found', 404);
+    }
+    
+    // 2. Verify event is PUBLISHED
+    if (event.status !== 'PUBLISHED') {
+      return errorResponse('Event is not accepting registrations', 400);
+    }
+    
+    // 3. Verify organization is active
+    if (!event.organization.isActive) {
+      return errorResponse('This event is no longer available', 403);
+    }
+    
+    // 4. Verify registration window (with timezone-aware check)
+    const now = new Date();
+    const regStartDate = new Date(event.regStartDate);
+    
+    if (now < regStartDate) {
+      return errorResponse(
+        `Registration has not started yet. Opens on ${regStartDate.toLocaleDateString()}`,
+        400
+      );
+    }
+    
+    // If regEndDate is at 00:00:00, treat it as valid through 23:59:59 of that day
+    const regEndDate = new Date(event.regEndDate);
+    const regEndDateEndOfDay = new Date(regEndDate);
+    if (regEndDate.getHours() === 0 && regEndDate.getMinutes() === 0 && regEndDate.getSeconds() === 0) {
+      regEndDateEndOfDay.setHours(23, 59, 59, 999);
+    }
+    
+    if (now > regEndDateEndOfDay) {
+      return errorResponse('Registration period has ended', 400);
+    }
+    
+    // 5. Verify event capacity
+    if (event._count.registrations >= event.maxCapacity) {
+      return errorResponse('Event is fully booked', 400);
+    }
+    
+    // 6. Verify ticket category exists and has capacity
+    const ticketCategory = event.ticketCategories.find((cat) => cat.id === ticketCategoryId);
+    if (!ticketCategory) {
+      return errorResponse('Invalid ticket category', 400);
+    }
+    
+    if (ticketCategory.registeredCount >= ticketCategory.quantity) {
+      return errorResponse('Selected ticket category is sold out', 400);
+    }
+    
+    // 7. Validate dynamic form fields
+    const formSchema = (event.formSchema as unknown as FormField[]) || [];
+    const fieldErrors: Record<string, string> = {};
+    
+    for (const field of formSchema) {
+      const value = responses[field.id];
+      const error = validateFormField(field, value);
+      if (error) {
+        fieldErrors[field.id] = error;
+      }
+    }
+    
+    if (Object.keys(fieldErrors).length > 0) {
+      return errorResponse('Form validation failed', 400, fieldErrors);
+    }
+    
+    // 8. Generate unique registration code (outside transaction)
+    let registrationCode = generateRegistrationCode();
+    let attempts = 0;
+    while (attempts < 10) {
+      const existing = await prisma.registration.findUnique({
+        where: { registrationCode },
       });
-      
-      if (!event) {
-        throw new Error('EVENT_NOT_FOUND');
-      }
-      
-      // 2. Verify event is PUBLISHED
-      if (event.status !== 'PUBLISHED') {
-        throw new Error('EVENT_NOT_PUBLISHED');
-      }
-      
-      // 3. Verify organization is active
-      if (!event.organization.isActive) {
-        throw new Error('ORGANIZATION_INACTIVE');
-      }
-      
-      // 4. Verify registration window
-      const now = new Date();
-      if (now < new Date(event.regStartDate)) {
-        throw new Error('REGISTRATION_NOT_STARTED');
-      }
-      
-      // If regEndDate is at 00:00:00, treat it as valid through 23:59:59 of that day
-      const regEndDate = new Date(event.regEndDate);
-      const regEndDateEndOfDay = new Date(regEndDate);
-      if (regEndDate.getHours() === 0 && regEndDate.getMinutes() === 0 && regEndDate.getSeconds() === 0) {
-        regEndDateEndOfDay.setHours(23, 59, 59, 999);
-      }
-      
-      if (now > regEndDateEndOfDay) {
-        throw new Error('REGISTRATION_ENDED');
-      }
-      
-      // 5. Verify event capacity
-      if (event._count.registrations >= event.maxCapacity) {
-        throw new Error('EVENT_FULL');
-      }
-      
-      // 6. Verify ticket category exists and has capacity
-      const ticketCategory = event.ticketCategories.find((cat) => cat.id === ticketCategoryId);
-      if (!ticketCategory) {
-        throw new Error('INVALID_TICKET_CATEGORY');
-      }
-      
-      if (ticketCategory.registeredCount >= ticketCategory.quantity) {
-        throw new Error('TICKET_CATEGORY_FULL');
-      }
-      
-      // 7. Validate dynamic form fields
-      const formSchema = (event.formSchema as unknown as FormField[]) || [];
-      const fieldErrors: Record<string, string> = {};
-      
-      for (const field of formSchema) {
-        const value = responses[field.id];
-        const error = validateFormField(field, value);
-        if (error) {
-          fieldErrors[field.id] = error;
-        }
-      }
-      
-      if (Object.keys(fieldErrors).length > 0) {
-        throw new Error('FIELD_VALIDATION_FAILED:' + JSON.stringify(fieldErrors));
-      }
-      
-      // 8. Generate unique registration code
-      let registrationCode = generateRegistrationCode();
-      let attempts = 0;
-      while (attempts < 10) {
-        const existing = await tx.registration.findUnique({
-          where: { registrationCode },
-        });
-        if (!existing) break;
-        registrationCode = generateRegistrationCode();
-        attempts++;
-      }
-      
-      if (attempts === 10) {
-        throw new Error('FAILED_TO_GENERATE_CODE');
-      }
-      
-      // 9. Atomically increment ticket category count and create registration
-      await tx.ticketCategory.update({
-        where: { id: ticketCategoryId },
-        data: { registeredCount: { increment: 1 } },
-      });
-      
-      const registration = await tx.registration.create({
+      if (!existing) break;
+      registrationCode = generateRegistrationCode();
+      attempts++;
+    }
+    
+    if (attempts === 10) {
+      return errorResponse('System error generating registration code. Please try again.', 500);
+    }
+    
+    // ============================================================================
+    // PHASE 2: Atomic seat reservation using optimistic locking
+    // ============================================================================
+    
+    // Attempt to reserve a seat atomically by conditionally updating the counter
+    const updatedCategory = await prisma.ticketCategory.updateMany({
+      where: {
+        id: ticketCategoryId,
+        registeredCount: { lt: ticketCategory.quantity }, // Only update if seats available
+      },
+      data: {
+        registeredCount: { increment: 1 },
+      },
+    });
+    
+    // If no rows were updated, the seat was taken by another request
+    if (updatedCategory.count === 0) {
+      return errorResponse('Selected ticket category just sold out. Please try another category.', 400);
+    }
+    
+    // ============================================================================
+    // PHASE 3: Create registration (with rollback on failure)
+    // ============================================================================
+    
+    let registration;
+    try {
+      registration = await prisma.registration.create({
         data: {
           registrationCode,
           participantName,
@@ -252,14 +279,22 @@ export const POST = apiHandler(async (request: NextRequest, { params }: { params
           ticketCategory: true,
         },
       });
+    } catch (createError) {
+      // Rollback: Decrement the counter if registration creation failed
+      await prisma.ticketCategory.update({
+        where: { id: ticketCategoryId },
+        data: { registeredCount: { decrement: 1 } },
+      }).catch((rollbackError) => {
+        console.error('Failed to rollback seat reservation:', rollbackError);
+      });
       
-      return { event, registration };
-    });
+      throw createError;
+    }
     
-    // 10. Send confirmation email (async, don't block response)
-    const { event, registration } = result;
+    // ============================================================================
+    // PHASE 4: Send confirmation email (non-blocking, fire-and-forget)
+    // ============================================================================
     
-    // Fire and forget email send (errors are logged internally)
     sendConfirmationEmail({
       to: participantEmail,
       participantName,
@@ -271,11 +306,15 @@ export const POST = apiHandler(async (request: NextRequest, { params }: { params
       ticketCategory: registration.ticketCategory.name,
       registrationCode: registration.registrationCode,
       confirmationUrl: `${process.env.NEXT_PUBLIC_APP_URL}/event/${slug}/confirmation/${registration.registrationCode}`,
-    }).catch((error) => {
-      console.error('Failed to send confirmation email:', error);
+    }).catch((emailError) => {
+      // Log email errors but don't fail the registration
+      console.error('Failed to send confirmation email:', emailError);
     });
     
-    // 11. Return success with confirmation URL
+    // ============================================================================
+    // PHASE 5: Return success response
+    // ============================================================================
+    
     return successResponse(
       {
         registrationId: registration.id,
@@ -286,40 +325,6 @@ export const POST = apiHandler(async (request: NextRequest, { params }: { params
     );
   } catch (error: any) {
     console.error('Registration error:', error);
-    
-    // Handle specific transaction errors
-    if (error.message === 'EVENT_NOT_FOUND') {
-      return errorResponse('Event not found', 404);
-    }
-    if (error.message === 'EVENT_NOT_PUBLISHED') {
-      return errorResponse('Event is not accepting registrations', 400);
-    }
-    if (error.message === 'ORGANIZATION_INACTIVE') {
-      return errorResponse('This event is no longer available', 403);
-    }
-    if (error.message === 'REGISTRATION_NOT_STARTED') {
-      return errorResponse('Registration has not started yet', 400);
-    }
-    if (error.message === 'REGISTRATION_ENDED') {
-      return errorResponse('Registration period has ended', 400);
-    }
-    if (error.message === 'EVENT_FULL') {
-      return errorResponse('Event is fully booked', 400);
-    }
-    if (error.message === 'INVALID_TICKET_CATEGORY') {
-      return errorResponse('Invalid ticket category', 400);
-    }
-    if (error.message === 'TICKET_CATEGORY_FULL') {
-      return errorResponse('Selected ticket category is sold out', 400);
-    }
-    if (error.message.startsWith('FIELD_VALIDATION_FAILED:')) {
-      const fieldErrors = JSON.parse(error.message.split(':')[1]);
-      return errorResponse('Form validation failed', 400, fieldErrors);
-    }
-    if (error.message === 'FAILED_TO_GENERATE_CODE') {
-      return errorResponse('System error. Please try again.', 500);
-    }
-    
     return errorResponse('Registration failed. Please try again.', 500);
   }
 });

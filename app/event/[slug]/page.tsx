@@ -22,6 +22,7 @@ export default function PublicEventPage() {
   const [selectedTicketCategoryId, setSelectedTicketCategoryId] = useState('');
   const [formData, setFormData] = useState<Record<string, any>>({});
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [generalError, setGeneralError] = useState('');
   
   useEffect(() => {
     fetchEvent();
@@ -79,12 +80,13 @@ export default function PublicEventPage() {
     e.preventDefault();
     
     if (!selectedTicketCategoryId) {
-      alert('Please select a ticket category');
+      setGeneralError('Please select a ticket category');
       return;
     }
     
     setSubmitting(true);
     setFormErrors({});
+    setGeneralError('');
     
     try {
       // Handle file uploads
@@ -125,14 +127,15 @@ export default function PublicEventPage() {
         // Redirect to confirmation page
         router.push(data.data.confirmationUrl);
       } else {
-        if (data.errors) {
-          setFormErrors(data.errors);
-        } else {
-          alert(data.error || 'Registration failed');
+        // Handle validation errors
+        if (data.details && typeof data.details === 'object') {
+          setFormErrors(data.details);
         }
+        // Set general error message
+        setGeneralError(data.error || 'Registration failed. Please check the form and try again.');
       }
-    } catch (error) {
-      alert('Something went wrong. Please try again.');
+    } catch (error: any) {
+      setGeneralError(error.message || 'Something went wrong. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -215,6 +218,26 @@ export default function PublicEventPage() {
             
             {event.registrationOpen ? (
               <form onSubmit={handleSubmit} className="space-y-6">
+                {/* Error Banner */}
+                {generalError && (
+                  <div className="p-4 bg-terracotta/10 border-2 border-terracotta rounded-lg flex items-start gap-3">
+                    <AlertCircle className="h-5 w-5 text-terracotta flex-shrink-0 mt-0.5" />
+                    <div className="flex-1">
+                      <p className="font-semibold text-terracotta text-sm">Registration Error</p>
+                      <p className="text-sm text-terracotta mt-1">{generalError}</p>
+                      {Object.keys(formErrors).length > 0 && (
+                        <ul className="mt-2 ml-4 list-disc text-sm text-terracotta space-y-1">
+                          {Object.entries(formErrors).map(([field, error]) => (
+                            <li key={field}>
+                              <span className="font-medium">{field}:</span> {Array.isArray(error) ? error[0] : error}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </div>
+                )}
+                
                 {/* Ticket Category Selection */}
                 <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
                   <h3 className="text-lg font-heading font-semibold text-gray-900 mb-4">
