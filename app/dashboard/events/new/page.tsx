@@ -196,7 +196,7 @@ export default function NewEventPage() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Step Indicator */}
         <div className="mb-8">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 md:gap-4">
             {STEPS.map((step, index) => {
               const isActive = step.id === currentStep;
               const isCompleted = index < currentStepIndex;
@@ -218,7 +218,7 @@ export default function NewEventPage() {
                     >
                       {index + 1}
                     </div>
-                    <div className="ml-3 flex-1 min-w-0">
+                    <div className="ml-2 md:ml-3 flex-1 min-w-0 hidden sm:block">
                       <p
                         className={`text-sm font-medium truncate ${
                           isActive ? 'text-forest-emerald' : 'text-gray-900'
@@ -226,12 +226,12 @@ export default function NewEventPage() {
                       >
                         {step.title}
                       </p>
-                      <p className="text-xs text-gray-500 truncate">{step.description}</p>
+                      <p className="text-xs text-gray-500 truncate hidden md:block">{step.description}</p>
                     </div>
                   </div>
                   {index !== STEPS.length - 1 && (
                     <div
-                      className={`h-0.5 w-12 flex-shrink-0 ml-4 ${
+                      className={`h-0.5 w-6 md:w-12 flex-shrink-0 ml-2 md:ml-4 ${
                         isCompleted ? 'bg-forest-emerald' : 'bg-gray-200'
                       }`}
                     />

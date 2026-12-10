@@ -154,21 +154,17 @@ export default function MediaStep({ formData, updateFormData }: MediaStepProps) 
           <input
             type="text"
             id="promoVideoUrl"
-            value={formData.promoVideoUrl}
+            value={formData.promoVideoUrl || ''}
             onChange={(e) => {
-              const value = e.target.value.trim();
-              // Validate: allow empty OR valid http/https URL
-              if (value === '' || value.startsWith('http://') || value.startsWith('https://')) {
-                updateFormData({ promoVideoUrl: value });
-              }
+              updateFormData({ promoVideoUrl: e.target.value });
             }}
             className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-emerald"
             placeholder="https://youtube.com/watch?v=... or leave empty"
           />
         </div>
-        {formData.promoVideoUrl && !formData.promoVideoUrl.startsWith('http://') && !formData.promoVideoUrl.startsWith('https://') && (
-          <p className="mt-1 text-sm text-terracotta">
-            Please enter a valid URL starting with http:// or https://
+        {formData.promoVideoUrl && formData.promoVideoUrl !== '' && !formData.promoVideoUrl.startsWith('http://') && !formData.promoVideoUrl.startsWith('https://') && (
+          <p className="mt-1 text-sm text-terracotta font-medium">
+            ⚠️ Please enter a valid URL starting with http:// or https://, or leave it empty
           </p>
         )}
       </div>
