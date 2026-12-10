@@ -649,7 +649,7 @@ export default function EventDashboardClient({ eventId }: EventDashboardClientPr
                   <>
                     <button
                       onClick={() => handleStatusChange('CLOSED')}
-                      className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors"
+                      className="w-full px-4 py-2 bg-terracotta text-white rounded-lg hover:bg-terracotta/90 text-sm font-medium transition-colors"
                     >
                       Close Registrations
                     </button>
@@ -675,14 +675,6 @@ export default function EventDashboardClient({ eventId }: EventDashboardClientPr
                     className="w-full px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm font-medium transition-colors"
                   >
                     Cancel Event
-                  </button>
-                )}
-                {event.status !== 'TAKEN_DOWN' && (
-                  <button
-                    onClick={() => handleStatusChange('TAKEN_DOWN')}
-                    className="w-full px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 text-sm font-medium transition-colors"
-                  >
-                    Take Down
                   </button>
                 )}
               </div>

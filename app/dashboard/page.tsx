@@ -2,6 +2,7 @@
 import { redirect } from 'next/navigation';
 import { requireOrgAuth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { withDbRetry } from '@/lib/db-retry';
 import DashboardHeader from '@/components/dashboard/DashboardHeader';
 import KPICards from '@/components/dashboard/KPICards';
 import EventsTable from '@/components/dashboard/EventsTable';
@@ -16,18 +17,20 @@ export default async function DashboardPage() {
     redirect('/login');
   }
   
-  // Fetch organization data
-  const organization = await prisma.organization.findUnique({
-    where: { id: user.userId },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      phone: true,
-      logoUrl: true,
-      role: true,
-    },
-  });
+  // Fetch organization data with retry for Neon cold-start
+  const organization = await withDbRetry(() =>
+    prisma.organization.findUnique({
+      where: { id: user.userId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        logoUrl: true,
+        role: true,
+      },
+    })
+  );
   
   if (!organization) {
     redirect('/login');
@@ -41,7 +44,8 @@ export default async function DashboardPage() {
     upcomingEvents,
     pastEvents,
     recentRegistrations,
-  ] = await Promise.all([
+  ] = await withDbRetry(() =>
+    Promise.all([
     // Total events
     prisma.event.count({
       where: { organizationId: organization.id },
@@ -139,7 +143,8 @@ export default async function DashboardPage() {
         },
       },
     }),
-  ]);
+  ])
+  );
   
   // Calculate average registrations per event
   const avgRegistrationsPerEvent = totalEvents > 0

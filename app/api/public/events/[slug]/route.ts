@@ -62,7 +62,15 @@ export const GET = apiHandler(async (request: NextRequest, { params }: { params:
   
   // Check if registration is open
   const now = new Date();
-  const regOpen = now >= new Date(event.regStartDate) && now <= new Date(event.regEndDate);
+  
+  // If regEndDate is at 00:00:00, treat it as valid through 23:59:59 of that day
+  const regEndDate = new Date(event.regEndDate);
+  const regEndDateEndOfDay = new Date(regEndDate);
+  if (regEndDate.getHours() === 0 && regEndDate.getMinutes() === 0 && regEndDate.getSeconds() === 0) {
+    regEndDateEndOfDay.setHours(23, 59, 59, 999);
+  }
+  
+  const regOpen = now >= new Date(event.regStartDate) && now <= regEndDateEndOfDay;
   const hasAvailableSeats = remainingCapacity > 0 && ticketCategoriesWithRemaining.some(cat => cat.remainingSeats > 0);
   const registrationOpen = event.status === 'PUBLISHED' && regOpen && hasAvailableSeats;
   

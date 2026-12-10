@@ -173,7 +173,15 @@ export const POST = apiHandler(async (request: NextRequest, { params }: { params
       if (now < new Date(event.regStartDate)) {
         throw new Error('REGISTRATION_NOT_STARTED');
       }
-      if (now > new Date(event.regEndDate)) {
+      
+      // If regEndDate is at 00:00:00, treat it as valid through 23:59:59 of that day
+      const regEndDate = new Date(event.regEndDate);
+      const regEndDateEndOfDay = new Date(regEndDate);
+      if (regEndDate.getHours() === 0 && regEndDate.getMinutes() === 0 && regEndDate.getSeconds() === 0) {
+        regEndDateEndOfDay.setHours(23, 59, 59, 999);
+      }
+      
+      if (now > regEndDateEndOfDay) {
         throw new Error('REGISTRATION_ENDED');
       }
       
