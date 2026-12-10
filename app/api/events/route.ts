@@ -77,69 +77,70 @@ export const POST = apiHandler(async (request: NextRequest) => {
   }
   
   // Auto-initialize default landing page config
-  const defaultLandingConfig = {
+  const defaultLandingConfig: any = {
     template: 'editorial-classic',
-    colors: {
-      primary: '#0F5132',
-      accent: '#C8553D',
-    },
-    fonts: {
-      heading: 'Plus Jakarta Sans',
-      body: 'Inter',
+    theme: {
+      primaryColor: '#0F5132',
+      secondaryColor: '#C8553D',
+      fontHeading: 'Plus Jakarta Sans',
+      fontBody: 'Inter',
     },
     hero: {
-      title: data.name,
+      heading: data.name,
       subtitle: data.description.slice(0, 100),
+      description: data.description,
       highlights: [],
+      customBannerUrl: data.bannerUrl || null,
+      customLogoUrl: data.logoUrl || null,
     },
     sections: [
       {
         id: 'about',
         type: 'about',
+        title: 'About the Event',
         visible: true,
         order: 0,
         content: {
-          heading: 'About the Event',
-          description: data.description,
-          highlights: [],
+          text: data.description,
         },
       },
       {
         id: 'venue',
         type: 'venue',
+        title: 'Venue Details',
         visible: true,
         order: 1,
         content: {
-          heading: 'Venue Details',
           address: data.venue,
+          mapUrl: '',
           directions: '',
         },
       },
       {
         id: 'contact',
         type: 'contact',
+        title: 'Contact Us',
         visible: true,
         order: 2,
         content: {
-          heading: 'Contact Us',
-          organizerName: data.organizerName,
           email: data.contactEmail,
           phone: data.contactPhone,
-          website: '',
+          organizerName: data.organizerName,
         },
       },
     ],
   };
   
   // Auto-initialize default registration form schema
-  const defaultFormSchema = [
+  const defaultFormSchema: any = [
     {
       id: 'name',
       type: 'short_text',
       label: 'Full Name',
       placeholder: 'Enter your full name',
       required: true,
-      validation: { minLength: 2 },
+      order: 0,
+      validation: { required: true, minLength: 2 },
     },
     {
       id: 'email',
@@ -147,6 +148,8 @@ export const POST = apiHandler(async (request: NextRequest) => {
       label: 'Email Address',
       placeholder: 'your.email@example.com',
       required: true,
+      order: 1,
+      validation: { required: true },
     },
     {
       id: 'phone',
@@ -154,6 +157,8 @@ export const POST = apiHandler(async (request: NextRequest) => {
       label: 'Phone Number',
       placeholder: '+1-555-0000',
       required: true,
+      order: 2,
+      validation: { required: true },
     },
   ];
   
@@ -192,8 +197,8 @@ export const POST = apiHandler(async (request: NextRequest) => {
       promoVideoUrl: data.promoVideoUrl || '',
       galleryUrls: data.galleryUrls || [],
       status: data.status || 'DRAFT',
-      landingConfig: defaultLandingConfig as any,
-      formSchema: defaultFormSchema as any,
+      landingConfig: defaultLandingConfig,
+      formSchema: defaultFormSchema,
       organizationId: user.userId,
       ticketCategories: {
         create: data.ticketCategories.map((cat, index) => ({

@@ -56,53 +56,53 @@ export const GET = apiHandler(async (request: NextRequest, { params }: { params:
   if (!landingConfig) {
     landingConfig = {
       template: 'editorial-classic',
-      colors: {
-        primary: '#0F5132',
-        accent: '#C8553D',
-      },
-      fonts: {
-        heading: 'Plus Jakarta Sans',
-        body: 'Inter',
+      theme: {
+        primaryColor: '#0F5132',
+        secondaryColor: '#C8553D',
+        fontHeading: 'Plus Jakarta Sans',
+        fontBody: 'Inter',
       },
       hero: {
-        title: event.name,
+        heading: event.name,
         subtitle: event.description.slice(0, 100),
+        description: event.description,
         highlights: [],
+        customBannerUrl: event.bannerUrl || null,
+        customLogoUrl: event.logoUrl || null,
       },
       sections: [
         {
           id: 'about',
           type: 'about',
+          title: 'About the Event',
           visible: true,
           order: 0,
           content: {
-            heading: 'About the Event',
-            description: event.description,
-            highlights: [],
+            text: event.description,
           },
         },
         {
           id: 'venue',
           type: 'venue',
+          title: 'Venue Details',
           visible: true,
           order: 1,
           content: {
-            heading: 'Venue Details',
             address: event.venue || '',
+            mapUrl: '',
             directions: '',
           },
         },
         {
           id: 'contact',
           type: 'contact',
+          title: 'Contact Us',
           visible: true,
           order: 2,
           content: {
-            heading: 'Contact Us',
-            organizerName: event.organizerName,
             email: event.contactEmail,
             phone: event.contactPhone,
-            website: '',
+            organizerName: event.organizerName,
           },
         },
       ],
@@ -118,7 +118,8 @@ export const GET = apiHandler(async (request: NextRequest, { params }: { params:
         label: 'Full Name',
         placeholder: 'Enter your full name',
         required: true,
-        validation: { minLength: 2 },
+        order: 0,
+        validation: { required: true, minLength: 2 },
       },
       {
         id: 'email',
@@ -126,6 +127,8 @@ export const GET = apiHandler(async (request: NextRequest, { params }: { params:
         label: 'Email Address',
         placeholder: 'your.email@example.com',
         required: true,
+        order: 1,
+        validation: { required: true },
       },
       {
         id: 'phone',
@@ -133,6 +136,8 @@ export const GET = apiHandler(async (request: NextRequest, { params }: { params:
         label: 'Phone Number',
         placeholder: '+1-555-0000',
         required: true,
+        order: 2,
+        validation: { required: true },
       },
     ];
   }

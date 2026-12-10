@@ -3,7 +3,7 @@ import EditorialClassicTemplate from './templates/EditorialClassicTemplate';
 import ModernSplitHeroTemplate from './templates/ModernSplitHeroTemplate';
 
 interface LandingPageRendererProps {
-  config: LandingPageConfig;
+  config: LandingPageConfig | null;
   eventData: {
     name: string;
     description: string;
@@ -23,38 +23,45 @@ export default function LandingPageRenderer({
   eventData,
   previewMode = false,
 }: LandingPageRendererProps) {
+  // Normalize config with safe defaults to prevent crashes
+  const safeConfig: LandingPageConfig = {
+    template: config?.template || 'editorial-classic',
+    theme: {
+      primaryColor: config?.theme?.primaryColor || '#0F5132',
+      secondaryColor: config?.theme?.secondaryColor || '#C8553D',
+      fontHeading: config?.theme?.fontHeading || 'Plus Jakarta Sans',
+      fontBody: config?.theme?.fontBody || 'Inter',
+    },
+    hero: {
+      heading: config?.hero?.heading || eventData.name,
+      subtitle: config?.hero?.subtitle || eventData.description.slice(0, 100),
+      description: config?.hero?.description || eventData.description,
+      highlights: config?.hero?.highlights || [],
+      customBannerUrl: config?.hero?.customBannerUrl || eventData.bannerUrl,
+      customLogoUrl: config?.hero?.customLogoUrl || eventData.logoUrl,
+    },
+    sections: config?.sections || [],
+  };
+  
   // Apply theme colors as CSS variables
   const themeStyles = {
-    '--color-primary': config.theme.primaryColor,
-    '--color-secondary': config.theme.secondaryColor,
-    '--font-heading': config.theme.fontHeading,
-    '--font-body': config.theme.fontBody,
+    '--color-primary': safeConfig.theme.primaryColor,
+    '--color-secondary': safeConfig.theme.secondaryColor,
+    '--font-heading': safeConfig.theme.fontHeading,
+    '--font-body': safeConfig.theme.fontBody,
   } as React.CSSProperties;
-  
-  // Merge event data with hero config
-  const heroWithDefaults = {
-    ...config.hero,
-    heading: config.hero.heading || eventData.name,
-    customBannerUrl: config.hero.customBannerUrl || eventData.bannerUrl || undefined,
-    customLogoUrl: config.hero.customLogoUrl || eventData.logoUrl || undefined,
-  };
-  
-  const enhancedConfig = {
-    ...config,
-    hero: heroWithDefaults,
-  };
   
   return (
     <div style={themeStyles} className="landing-page-container">
-      {config.template === 'editorial-classic' ? (
+      {safeConfig.template === 'editorial-classic' ? (
         <EditorialClassicTemplate
-          config={enhancedConfig}
+          config={safeConfig}
           eventData={eventData}
           previewMode={previewMode}
         />
       ) : (
         <ModernSplitHeroTemplate
-          config={enhancedConfig}
+          config={safeConfig}
           eventData={eventData}
           previewMode={previewMode}
         />
