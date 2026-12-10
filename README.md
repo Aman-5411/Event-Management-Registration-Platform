@@ -475,4 +475,4 @@ For questions or issues:
 
 ---
 
-**Built with ❤️ using Next.js, TypeScript, and PostgreSQL**
+**Built using Next.js, TypeScript, and PostgreSQL**
