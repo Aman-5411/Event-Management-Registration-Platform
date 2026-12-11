@@ -1,0 +1,71 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  config:
+    import: optional:file:.env[.properties]
+  
+  application:
+    name: eventcraft-backend
+  
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/eventdb}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 60000
+      idle-timeout: 120000
+      max-lifetime: 300000
+      keepalive-time: 30000
+      connection-test-query: SELECT 1
+      validation-timeout: 5000
+      transaction-isolation: TRANSACTION_READ_COMMITTED
+      leak-detection-threshold: 60000
+      initialization-fail-timeout: -1
+  
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+  
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+  
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 2MB
+
+app:
+  url: ${APP_URL:http://localhost:3000}
+  jwt:
+    secret: ${JWT_SECRET:your-256-bit-secret-key-change-this-in-production-environment-for-security}
+    expiration: 604800000
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  smtp:
+    from: ${SMTP_FROM:noreply@eventcraft.io}
+
+logging:
+  level:
+    io.eventcraft: INFO
+    org.springframework.security: INFO
+    org.hibernate.SQL: DEBUG

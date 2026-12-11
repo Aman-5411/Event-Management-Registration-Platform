@@ -14,6 +14,7 @@ import {
 } from '@/lib/builder-types';
 import DynamicFormRenderer from '@/components/event/DynamicFormRenderer';
 import EventWorkspaceNav from '@/components/events/EventWorkspaceNav';
+import { normalizeFormSchema } from '@/lib/form-utils';
 
 const FIELD_TYPES: { value: FieldType; label: string }[] = [
   { value: 'short_text', label: 'Short Text' },
@@ -53,8 +54,9 @@ export default function FormBuilderPage() {
       
       if (response.ok) {
         setEvent(data.data.event);
-        if (data.data.event.formSchema && Array.isArray(data.data.event.formSchema)) {
-          setFields(data.data.event.formSchema);
+        const normalizedSchema = normalizeFormSchema(data.data.event.formSchema);
+        if (normalizedSchema.length > 0) {
+          setFields(normalizedSchema);
         }
       }
     } catch (error) {

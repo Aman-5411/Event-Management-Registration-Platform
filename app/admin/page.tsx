@@ -1,8 +1,7 @@
 // Admin Dashboard
 import { redirect } from 'next/navigation';
 import { requireAdminAuth } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
-import { withDbRetry } from '@/lib/db-retry';
+import { backendFetch } from '@/lib/backend-client';
 import AdminDashboardClient from '@/components/admin/AdminDashboardClient';
 
 export default async function AdminDashboardPage() {
@@ -14,76 +13,27 @@ export default async function AdminDashboardPage() {
     redirect('/admin/login');
   }
   
-  // Fetch platform KPIs with retry for Neon cold-start
-  const [
-    totalOrganizations,
-    activeOrganizations,
-    totalEvents,
-    totalRegistrations,
-  ] = await withDbRetry(() =>
-    Promise.all([
-      prisma.organization.count({
-        where: { role: 'ORG' },
-      }),
-      prisma.organization.count({
-        where: { role: 'ORG', isActive: true },
-      }),
-      prisma.event.count(),
-      prisma.registration.count(),
-    ])
-  );
+  // Fetch admin dashboard data from Spring Boot backend
+  const adminResponse = await backendFetch<{
+    kpis: {
+      totalOrganizations: number;
+      activeOrganizations: number;
+      totalEvents: number;
+      totalRegistrations: number;
+    };
+    organizations: any[];
+    events: any[];
+  }>('/api/admin/dashboard');
   
-  // Fetch all organizations with event counts
-  const organizations = await withDbRetry(() =>
-    prisma.organization.findMany({
-      where: { role: 'ORG' },
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        phone: true,
-        isActive: true,
-        createdAt: true,
-        _count: {
-          select: { events: true },
-        },
-      },
-    })
-  );
+  if (!adminResponse.success || !adminResponse.data) {
+    redirect('/admin/login');
+  }
   
-  // Fetch all events with organization info
-  const events = await withDbRetry(() =>
-    prisma.event.findMany({
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        status: true,
-        eventDate: true,
-        createdAt: true,
-        organization: {
-          select: {
-            name: true,
-            email: true,
-          },
-        },
-        _count: {
-          select: { registrations: true },
-        },
-      },
-    })
-  );
+  const { kpis, organizations, events } = adminResponse.data;
   
   return (
     <AdminDashboardClient
-      kpis={{
-        totalOrganizations,
-        activeOrganizations,
-        totalEvents,
-        totalRegistrations,
-      }}
+      kpis={kpis}
       organizations={organizations}
       events={events}
     />

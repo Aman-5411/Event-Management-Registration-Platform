@@ -9,6 +9,7 @@ import {
 import LandingPageRenderer from '@/components/event/LandingPageRenderer';
 import DynamicFormRenderer from '@/components/event/DynamicFormRenderer';
 import { FormField } from '@/lib/builder-types';
+import { normalizeFormSchema } from '@/lib/form-utils';
 
 export default function PublicEventPage() {
   const router = useRouter();
@@ -90,7 +91,7 @@ export default function PublicEventPage() {
     
     try {
       // Handle file uploads
-      const formSchema = (event.formSchema as FormField[]) || [];
+      const formSchema = normalizeFormSchema(event.formSchema);
       const processedData: Record<string, any> = { ...formData };
       
       for (const field of formSchema) {
@@ -292,7 +293,7 @@ export default function PublicEventPage() {
                 
                 {/* Dynamic Form Fields */}
                 <div className="space-y-6">
-                  {((event.formSchema as FormField[]) || []).map((field) => {
+                  {normalizeFormSchema(event.formSchema).map((field) => {
                     const error = formErrors[field.id];
                     
                     return (

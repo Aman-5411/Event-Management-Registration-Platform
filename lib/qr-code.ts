@@ -1,4 +1,4 @@
-// QR Code generation utility
+// QR Code generation utility (client-side only)
 import QRCode from 'qrcode';
 
 export interface GenerateQRCodeOptions {
@@ -12,7 +12,7 @@ export interface GenerateQRCodeOptions {
 }
 
 /**
- * Generate QR code as data URL
+ * Generate QR code as data URL (client-side only)
  */
 export async function generateQRCodeDataURL(options: GenerateQRCodeOptions): Promise<string> {
   const { data, width = 300, margin = 2, color } = options;
@@ -29,31 +29,6 @@ export async function generateQRCodeDataURL(options: GenerateQRCodeOptions): Pro
     });
     
     return dataURL;
-  } catch (error) {
-    console.error('QR code generation error:', error);
-    throw new Error('Failed to generate QR code');
-  }
-}
-
-/**
- * Generate QR code as buffer (for downloads)
- */
-export async function generateQRCodeBuffer(options: GenerateQRCodeOptions): Promise<Buffer> {
-  const { data, width = 600, margin = 2, color } = options;
-  
-  try {
-    const buffer = await QRCode.toBuffer(data, {
-      width,
-      margin,
-      color: color || {
-        dark: '#0F5132',
-        light: '#FFFFFF',
-      },
-      errorCorrectionLevel: 'M',
-      type: 'png',
-    });
-    
-    return buffer;
   } catch (error) {
     console.error('QR code generation error:', error);
     throw new Error('Failed to generate QR code');

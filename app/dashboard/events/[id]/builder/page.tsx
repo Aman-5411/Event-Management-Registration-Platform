@@ -15,6 +15,7 @@ import {
 } from '@/lib/builder-types';
 import LandingPageRenderer from '@/components/event/LandingPageRenderer';
 import EventWorkspaceNav from '@/components/events/EventWorkspaceNav';
+import { normalizeLandingConfig } from '@/lib/form-utils';
 
 export default function LandingPageBuilderPage() {
   const router = useRouter();
@@ -42,8 +43,9 @@ export default function LandingPageBuilderPage() {
       
       if (response.ok) {
         setEvent(data.data.event);
-        if (data.data.event.landingConfig) {
-          setConfig(data.data.event.landingConfig);
+        const normalizedConfig = normalizeLandingConfig(data.data.event.landingConfig);
+        if (normalizedConfig) {
+          setConfig(normalizedConfig as LandingPageConfig);
         }
       }
     } catch (error) {
