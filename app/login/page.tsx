@@ -86,7 +86,7 @@ export default function LoginPage() {
             </div>
           )}
           
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} autoComplete="off" className="space-y-6">
             {/* Email */}
             <div>
               <label
@@ -162,15 +162,6 @@ export default function LoginPage() {
                 Sign up
               </Link>
             </p>
-          </div>
-        </div>
-        
-        {/* Demo Credentials */}
-        <div className="mt-6 p-4 bg-alabaster border border-gray-300 rounded-lg">
-          <p className="text-sm font-medium text-gray-900 mb-2">Demo Credentials:</p>
-          <div className="text-xs text-gray-700 space-y-1 font-mono">
-            <p>Email: demo@novatech.org</p>
-            <p>Password: Demo@1234</p>
           </div>
         </div>
         
